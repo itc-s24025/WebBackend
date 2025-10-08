@@ -2,9 +2,11 @@ import http from "node:http"
 import pug from "pug"
 import url from "node:url"
 import fs from "node:fs/promises"
+import qs from "node:querystring"
+import * as console from "node:console";
 
 const index_template = pug.compileFile('./index.pug') // index.htmlをテンプレートとしてコンパイルする
-const style_css = await fs.readFile('./style.css', 'utf8') // style.cssを読み込む
+const other_template = pug.compileFile('./other.pug') // index.htmlをテンプレートとしてコンパイルする
 
 const server = http.createServer(getFromClient) // createServer サーバーを作成する関数
 
@@ -18,29 +20,68 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
     const url_parts = new url.URL(req.url || '', 'http://localhost:3210') // URLをパースする
 
     switch (url_parts.pathname) { // パス名でルーティングする
-        case '/': {
-            // index(トップ)ページにアクセスがきたときの処理
-            const content = index_template({
-                title: 'Index',
-                content: 'これはテンプレートを使ったサンプルページです。'
-            }) // index.pugを読み込む
-            res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}) // HTTPヘッダーを書き込む
-            res.write(content) // HTMLをレスポンスボディに書き込む
-            res.end() // レスポンスを終了する
-            break
-        }
-
-        case '/style.css':
-            // スタイルシート(style.css)にアクセスがきたときの処理
-            res.writeHead(200, {'Content-Type': 'text/css; charset=utf-8'}) // HTTPヘッダーを書き込む
-            res.write(style_css) // CSSをレスポンスボディに書き込む
-            res.end() // レスポンスを終了する
+        case '/':
+            await response_index(req, res) // await 処理を一時停止
             break
 
-        default:
+        case '/other':
+            await response_other(req, res) // otherページの表示
+            break
+
+
+        default: {
             // 想定していないパスへのアクセスがきたときの処理
             res.writeHead(404, {'Content-Type': 'text/plain'}) // HTTPヘッダーを書き込む
             res.end('no page...') // レスポンスを終了する
             break
         }
     }
+}
+    async function response_index(req: http.IncomingMessage,  res:http.ServerResponse) {
+    let msg = 'これはIndexページです' // indexページ用のメッセージ
+    const content = index_template({
+        title: 'Index',
+        message: msg
+    })
+        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}) // HTTPヘッダーを書き込む
+        res.write(content)
+        res.end() // レスポンスを終了する
+    }
+    async function response_other(req: http.IncomingMessage,  res:http.ServerResponse) {
+    let msg = 'これはOtherページです' // otherページ用のメッセージ
+
+        if (req.method === 'POST') {
+            const post_data = await (new Promise<qs.ParsedUrlQuery>((resolve, reject) => {
+                let body = ''
+                req.on('data', (chunk) => {
+                    body += chunk
+                })
+                req.on('end', () => {
+                    try {
+                        resolve(qs.parse(body))
+                    } catch (e) {
+                        console.error(e)
+                        reject(e)
+                    }
+                })
+            }))
+            msg += `あなたは「${post_data.msg}」と書きました。`
+            const content = other_template({
+                title: 'Other',
+                content: msg,
+            })
+            res.writeHead(200, {'Content-Type': 'text/html; charset=UTF-8'})
+            res.write(content)
+            res.end()
+        } else {
+            // POST 以外のアクセス
+            const content = other_template({
+                title: 'Other',
+                content: 'ページがありません。',
+            })
+            res.writeHead(404, {'Content-Type': 'text/html; charset=UTF-8'})
+            res.write(content)
+            res.end()
+        }
+    }
+
