@@ -13,6 +13,13 @@ const server = http.createServer(getFromClient) // createServer サーバーを�
 server.listen(3210) // 3210番ポートのサーバーが待機している
 console.log('Server start! ✨') // サーバーが起動したことをコンソールに表示
 
+const data = {
+    'Taro': '09-999-999',
+    'Hanako': '080-888-888',
+    'Sachiko': '070-777-777',
+    'Ichiro': '060-666-666',
+}
+
 // ====================== ここまでメインプログラム =========================
 
 // ====================== createSever の処理 =========================
@@ -41,7 +48,8 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
     let msg = 'これはIndexページです' // indexページ用のメッセージ
     const content = index_template({
         title: 'Index',
-        message: msg
+        message: msg,
+        data // data : data と同じ意味
     })
         res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}) // HTTPヘッダーを書き込む
         res.write(content)
