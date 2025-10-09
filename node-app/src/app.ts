@@ -47,6 +47,9 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
             // POSTアクセス時の処理
             const post_data = await parse_body(req) // POSTデータを受け取る
             data.msg = post_data.msg as string // 受け取ったデータを格納
+
+            setCookie("msg", data.msg, res);
+
             // リダイレクトする
             res.writeHead(302, 'Found', {
                 'Location': '/',
@@ -106,14 +109,30 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
         })
     }
 
-
     function write_index(req: http.IncomingMessage, res: http.ServerResponse) {
+    const cookie_data = getCookie(req)
         const content = index_template({
             title: 'Index',
             content: '※伝言を表示します',
-            data
+            data,
+            cookie_data
         })
         res.writeHead(200, {'Content-Type': 'text/html; charset=UTF-8'})
         res.write(content)
         res.end()
+    }
+
+    function setCookie(key: string, value: string, res:http.ServerResponse) {
+    const encoded_cookie = qs.stringify({[key]: value}) // [key] <- 変数をキーにする場合はこのように書く
+    res.setHeader('Set-Cookie', [encoded_cookie])
+    }
+
+    function getCookie(req: http.IncomingMessage) {
+        const cookie_data = req.headers.cookie != undefined
+            ? req.headers.cookie : ''
+        const data = cookie_data.split(';')
+            .map(raw_cookie => qs.parse(raw_cookie.trim()))
+            .reduce((acc, cookie) => ({...acc, ...cookie})) // 連想配列に変換
+        // [{key: value}, {key2: value2}] -> {key: value, key2: value2}
+        return data
     }
