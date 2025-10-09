@@ -46,11 +46,11 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
 }
     async function response_index(req: http.IncomingMessage,  res:http.ServerResponse) {
     let msg = 'これはIndexページです' // indexページ用のメッセージ
-    const content = index_template({
-        title: 'Index',
-        message: msg,
-        data // data : data と同じ意味
-    })
+        const content = index_template({
+            title: 'Index',
+            content: msg,
+            data
+        })
         res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}) // HTTPヘッダーを書き込む
         res.write(content)
         res.end() // レスポンスを終了する
