@@ -13,12 +13,9 @@ const server = http.createServer(getFromClient) // createServer サーバーを�
 server.listen(3210) // 3210番ポートのサーバーが待機している
 console.log('Server start! ✨') // サーバーが起動したことをコンソールに表示
 
-const data = [
-    {id : '1', name : 'Taro', number: '09-999-999'},
-    {id : '2', name : 'Hanako', number: '080-888-888'},
-    {id : '3', name : 'Sachiko', number: '070-777-777'},
-    {id : '4', name : 'Jiro', number: '060-666-666'},
-]
+const data = {
+    msg: 'no message...'
+}
 
 // ====================== ここまでメインプログラム =========================
 
@@ -44,16 +41,20 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
         }
     }
 }
-    async function response_index(req: http.IncomingMessage,  res:http.ServerResponse) {
-    let msg = 'これはIndexページです' // indexページ用のメッセージ
-        const content = index_template({
-            title: 'Index',
-            content: msg,
-            data
-        })
-        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}) // HTTPヘッダーを書き込む
-        res.write(content)
-        res.end() // レスポンスを終了する
+
+    async function response_index(req: http.IncomingMessage, res:http.ServerResponse) {
+        if (req.method === 'POST') {
+            // POSTアクセス時の処理
+            const post_data = await parse_body(req) // POSTデータを受け取る
+            data.msg = post_data.msg as string // 受け取ったデータを格納
+            // リダイレクトする
+            res.writeHead(302, 'Found', {
+                'Location': '/',
+            })
+            res.end()
+        } else {
+            write_index(req, res)
+        }
     }
     async function response_other(req: http.IncomingMessage,  res:http.ServerResponse) {
     let msg = 'これはOtherページです' // otherページ用のメッセージ
@@ -93,3 +94,26 @@ async function getFromClient(req: http.IncomingMessage, res: http.ServerResponse
         }
     }
 
+    function parse_body(req: http.IncomingMessage): Promise<qs.ParsedUrlQuery> {
+        return new Promise((resolve, reject) => {
+            let body = ''
+            req.on('data', (chunk) => {
+                body += chunk
+            })
+            req.on('end', () => {
+                resolve(qs.parse(body))
+            })
+        })
+    }
+
+
+    function write_index(req: http.IncomingMessage, res: http.ServerResponse) {
+        const content = index_template({
+            title: 'Index',
+            content: '※伝言を表示します',
+            data
+        })
+        res.writeHead(200, {'Content-Type': 'text/html; charset=UTF-8'})
+        res.write(content)
+        res.end()
+    }
